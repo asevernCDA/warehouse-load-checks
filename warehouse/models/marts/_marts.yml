@@ -1,0 +1,24 @@
+version: 2
+models:
+  - name: fct_revenue_monthly
+    description: Invoiced and collected by month, with receivables open at month end.
+    columns:
+      - name: month
+        data_tests: [unique, not_null]
+  - name: fct_channel_monthly
+    description: >
+      Spend to collected revenue by channel and month. platform_leads_per_crm_lead shows how far
+      each ad platform's own lead count sits from the leads that actually reached the CRM.
+    columns:
+      - name: spend
+        data_tests: [non_negative]
+  - name: dim_customers
+    description: One row per customer with first booking, job count and money collected.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: load_health_daily
+    description: One row per export date from the load audit.
+    columns:
+      - name: batch_date
+        data_tests: [unique, not_null]

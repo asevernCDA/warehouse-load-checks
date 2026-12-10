@@ -1,0 +1,71 @@
+version: 2
+models:
+  - name: stg_customers
+    description: One row per customer, with the hand typed lead source mapped to a channel.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [google_ads, meta_ads, local_services_ads, referral, repeat, organic_web]
+              config:
+                severity: warn
+  - name: stg_jobs
+    description: One row per job in its current status.
+    columns:
+      - name: job_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [booked, completed, cancelled]
+  - name: stg_job_status_history
+    description: Every status each job has held, with valid_from and valid_to.
+  - name: stg_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: job_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_jobs')
+                field: job_id
+      - name: amount
+        data_tests: [not_null, non_negative]
+  - name: stg_payments
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_invoices')
+                field: invoice_id
+      - name: amount
+        data_tests: [not_null, non_negative]
+  - name: stg_ad_spend
+    columns:
+      - name: spend
+        data_tests: [not_null, non_negative]
+  - name: stg_calls
+    columns:
+      - name: call_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id

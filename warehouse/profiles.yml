@@ -1,0 +1,13 @@
+# Reads the same environment variables as the loader; the defaults match docker-compose.yml.
+warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5433') | int }}"
+      user: "{{ env_var('PGUSER', 'warehouse') }}"
+      password: "{{ env_var('PGPASSWORD', 'warehouse') }}"
+      dbname: "{{ env_var('PGDATABASE', 'warehouse') }}"
+      schema: analytics
+      threads: 4

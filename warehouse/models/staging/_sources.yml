@@ -1,0 +1,21 @@
+version: 2
+sources:
+  - name: raw
+    description: Rows that passed every load check. Rejected rows are in quarantine.rejected_rows.
+    schema: raw
+    tables:
+      - name: crm_customers
+      - name: crm_jobs
+        description: One row each time a job changes status (booked, completed, cancelled).
+      - name: accounting_invoices
+      - name: accounting_payments
+      - name: ads_ad_spend
+        description: Spend, clicks and leads as each ad platform reports them.
+      - name: calls_calls
+  - name: audit
+    schema: audit
+    tables:
+      - name: load_runs
+        description: One row per expected file per export date, with its status and row counts.
+      - name: check_results
+        description: Every check run on every file, with what it found.

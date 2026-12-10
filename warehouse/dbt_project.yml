@@ -1,0 +1,27 @@
+name: warehouse
+version: "1.0.0"
+profile: warehouse
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  warehouse:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  warehouse:
+    +schema: reference
+
+flags:
+  send_anonymous_usage_stats: false

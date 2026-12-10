@@ -1,0 +1,12 @@
+version: 2
+seeds:
+  - name: channel_map
+    description: >
+      How lead sources are typed by hand in the CRM, mapped to one channel name.
+      A spelling that is not here comes through as "unmapped" and the channel tests warn.
+    columns:
+      - name: lead_source
+        description: Lowercased, trimmed lead source as typed in the CRM.
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests: [not_null]

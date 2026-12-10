@@ -1,0 +1,87 @@
+# Every file the warehouse expects each day, in load order.
+# A file is loaded only after the files it references, so reference checks
+# can look up keys that are already in the warehouse.
+#
+# Column rules:
+#   type             text | int | numeric | date | timestamp | bool
+#   not_null         the value must be present
+#   allowed          the value must be one of this list
+#   min              the value must be at least this number
+#   not_after_batch  the date or timestamp cannot be later than the export date
+#   references       source.file.column that must already hold this value
+#
+# volume_check: true flags a file with far fewer rows than usual. Only steady
+# daily feeds get it; invoices and payments swing too much day to day.
+
+defaults:
+  max_reject_rate: 0.2     # more rejected rows than this fails the whole file
+  volume_warn_ratio: 0.5   # fewer rows than this share of the recent median is a warning
+  volume_lookback: 7       # how many earlier loads the median uses
+
+files:
+  - source: crm
+    file: customers
+    volume_check: true
+    key: [customer_id]
+    columns:
+      customer_id: {type: text, not_null: true}
+      created_at: {type: timestamp, not_null: true, not_after_batch: true}
+      zip: {type: text, not_null: true}
+      lead_source: {type: text}
+
+  - source: crm
+    file: jobs
+    key: [job_id, updated_at]
+    columns:
+      job_id: {type: text, not_null: true}
+      customer_id: {type: text, not_null: true, references: crm.customers.customer_id}
+      job_type: {type: text, not_null: true, allowed: [repair, maintenance, install]}
+      lead_source: {type: text}
+      status: {type: text, not_null: true, allowed: [booked, completed, cancelled]}
+      updated_at: {type: timestamp, not_null: true, not_after_batch: true}
+
+  - source: accounting
+    file: invoices
+    key: [invoice_id]
+    control: {amount_column: amount}
+    columns:
+      invoice_id: {type: text, not_null: true}
+      job_id: {type: text, not_null: true, references: crm.jobs.job_id}
+      customer_id: {type: text, not_null: true, references: crm.customers.customer_id}
+      invoice_date: {type: date, not_null: true, not_after_batch: true}
+      amount: {type: numeric, not_null: true, min: 0}
+
+  - source: accounting
+    file: payments
+    key: [payment_id]
+    control: {amount_column: amount}
+    columns:
+      payment_id: {type: text, not_null: true}
+      invoice_id: {type: text, not_null: true, references: accounting.invoices.invoice_id}
+      payment_date: {type: date, not_null: true, not_after_batch: true}
+      amount: {type: numeric, not_null: true, min: 0.01}
+      method: {type: text, not_null: true, allowed: [card, check, ach, financing]}
+
+  - source: ads
+    file: ad_spend
+    volume_check: true
+    key: [spend_date, channel, campaign]
+    columns:
+      spend_date: {type: date, not_null: true, not_after_batch: true}
+      channel: {type: text, not_null: true, allowed: [google_ads, meta_ads, local_services_ads]}
+      campaign: {type: text, not_null: true}
+      spend: {type: numeric, not_null: true, min: 0}
+      clicks: {type: int, not_null: true, min: 0}
+      platform_leads: {type: int, not_null: true, min: 0}
+
+  - source: calls
+    file: calls
+    volume_check: true
+    key: [call_id]
+    columns:
+      call_id: {type: text, not_null: true}
+      started_at: {type: timestamp, not_null: true, not_after_batch: true}
+      customer_id: {type: text, references: crm.customers.customer_id}
+      tracking_source: {type: text, not_null: true, allowed: [google_ads, meta_ads, local_services_ads, website, direct]}
+      answered: {type: bool, not_null: true}
+      duration_seconds: {type: int, not_null: true, min: 0}
